@@ -102,13 +102,40 @@ async function openProject(id) {
   player.src = `/media/${current.id}/${current.video_file}`;
   renderChips();
   renderTimeline();
+  renderTranscript();
   const msgs = await api(`/api/projects/${id}/chat`);
   $("messages").innerHTML = "";
   msgs.forEach(renderMsg);
   scrollMsgs();
   document.querySelectorAll(".proj-item").forEach((el, i) => el.classList.toggle("active", projects[i]?.id === id));
-  if (!msgs.length) send("Analyze this video and explain how the watch time behaved: where viewers dropped off and why, based on what's on screen. Then rank what I should change.");
+  if (!msgs.length) {
+    const hasData = (current.retention_points || []).length >= 2 || current.retention_image || current.raw_stats ||
+      Object.values(current.stats).some(Boolean);
+    send(hasData
+      ? "Analyze this video and explain how the watch time behaved: where viewers dropped off and why, based on what's on screen. Then rank what I should change."
+      : "I haven't posted this yet, so there are no stats. Review it before I post: would a cold viewer keep watching? Judge the hook (first frame and first 3 seconds), pacing, framing, what's said, and the ending. Predict where people are most likely to drop off and why, give it a score out of 10, and rank what I should fix before posting.");
+  }
 }
+
+function renderTranscript() {
+  const tr = current.transcript;
+  const box = $("transcript");
+  if (tr && tr.status === "ok") {
+    $("transcriptSummary").textContent = `Transcript (${tr.segments.length} lines)`;
+    box.innerHTML = tr.segments.map((s) =>
+      `<div class="seg"><a class="ts" data-t="${s.start}">${fmtTime(s.start)}</a>${esc(s.text)}</div>`).join("");
+  } else {
+    $("transcriptSummary").textContent = "Transcript (none)";
+    box.innerHTML = `<div class="muted">${esc(tr ? tr.message || tr.status : "Not transcribed yet.")}</div>`;
+  }
+}
+$("retranscribe").onclick = async () => {
+  const b = $("retranscribe");
+  b.disabled = true; b.textContent = "Transcribing...";
+  try { current = await api(`/api/projects/${current.id}/transcribe`, { method: "POST" }); renderTranscript(); }
+  catch (e) { $("transcript").innerHTML = `<div class="muted">${esc(e.message)}</div>`; }
+  b.disabled = false; b.textContent = "Re-run transcription";
+};
 
 function renderChips() {
   $("statChips").innerHTML = Object.entries(current.stats)
@@ -286,7 +313,7 @@ $("projForm").addEventListener("submit", async (e) => {
   const fd = new FormData($("projForm"));
   const btn = $("saveForm");
   btn.disabled = true;
-  btn.textContent = editing ? "Saving..." : "Extracting frames...";
+  btn.textContent = editing ? "Saving..." : "Extracting frames & transcribing...";
   $("formError").hidden = true;
   try {
     const p = editing

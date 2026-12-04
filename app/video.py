@@ -121,6 +121,14 @@ def extract_frames(video: Path, times: list[float], outdir: Path, size: int = 64
     return [r for r in results if r]
 
 
+def extract_audio(src: Path, dst: Path) -> None:
+    """Mono 16 kHz low-bitrate MP3 (~0.4 MB/min) - small enough for the transcription API's 25 MB limit."""
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-y", "-i", str(src), "-vn", "-ac", "1", "-ar", "16000", "-b:a", "48k", str(dst)],
+        check=True, capture_output=True,
+    )
+
+
 def to_small_jpeg(src: Path, dst: Path, size: int = 1280) -> None:
     """Normalize an uploaded screenshot to a reasonably sized JPEG."""
     subprocess.run(

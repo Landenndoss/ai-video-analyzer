@@ -40,6 +40,11 @@
         <div id="timelineWrap" class="timeline-wrap">
           <div id="timeline" class="timeline"></div>
         </div>
+        <details id="transcriptBox" class="transcript-box">
+          <summary id="transcriptSummary">Transcript</summary>
+          <div id="transcript"></div>
+          <button type="button" id="retranscribe" class="small-btn">Re-run transcription</button>
+        </details>
         <div class="muted small">Click the timeline to jump. Red = steepest viewer drops. Timestamps in the AI's replies are clickable too.</div>
       </div>
     </section>
@@ -70,7 +75,7 @@
     <div id="pasteInfo" class="muted small" hidden></div>
 
     <fieldset>
-      <legend>TikTok stats (any you have)</legend>
+      <legend>TikTok stats (any you have - leave blank if it isn't posted yet)</legend>
       <div class="grid">
         <label>Views <input name="views"></label>
         <label>Avg watch time (s) <input name="avg_watch_time"></label>
@@ -94,6 +99,7 @@
     </label>
 
     <div class="only-new">
+      <label class="check"><input type="checkbox" name="transcribe" checked> Transcribe what I say <span class="muted">(speech-to-text via OpenAI, about $0.006 per minute of video)</span></label>
       <label>Compare against an earlier video
         <select name="compare_with" id="compareSel"><option value="">None</option></select>
       </label>

@@ -16,7 +16,7 @@ from pydantic import BaseModel
 ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
 
-from . import context, llm, retention, video  # noqa: E402
+from . import context, llm, retention, transcribe, video  # noqa: E402
 
 DATA = ROOT / "data" / "projects"
 DATA.mkdir(parents=True, exist_ok=True)
@@ -139,8 +139,14 @@ async def create_project(request: Request):
     except Exception as e:  # bad upload / ffmpeg failure: don't leave junk behind
         shutil.rmtree(d, ignore_errors=True)
         raise HTTPException(400, f"Could not process video: {e}")
+    if form.get("transcribe"):
+        transcript = await run_in_threadpool(
+            transcribe.transcribe, vpath, d, processed["video"]["has_audio"], processed["video"]["duration"])
+    else:
+        transcript = {"status": "skipped", "message": "Transcription was turned off for this video.", "segments": []}
     proj = {
         "id": pid,
+        "transcript": transcript,
         "title": (form.get("title") or "").strip() or Path(up.filename).stem,
         "created": time.time(),
         "video_file": vpath.name,
@@ -169,6 +175,16 @@ async def update_stats(pid: str, request: Request):
     proj["raw_stats"] = (form.get("raw_stats") or "").strip()[:6000]
     await store_retention_image(form, pdir(pid), proj)
     apply_retention(proj)
+    save(proj)
+    return proj
+
+
+@app.post("/api/projects/{pid}/transcribe")
+async def retranscribe(pid: str):
+    proj = load(pid)
+    d = pdir(pid)
+    proj["transcript"] = await run_in_threadpool(
+        transcribe.transcribe, d / proj["video_file"], d, proj["video"]["has_audio"], proj["video"]["duration"])
     save(proj)
     return proj
 
