@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video Analyzer</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<aside id="sidebar">
+  <div class="brand">Video Analyzer</div>
+  <button id="newBtn" class="primary">+ New video</button>
+  <div id="projectList"></div>
+  <div id="providerBadge" class="badge"></div>
+</aside>
+
+<main id="main">
+  <div id="empty" class="empty">
+    <h2>Upload a TikTok to analyze</h2>
+    <p>Add your video, your watch-time stats and retention curve, then chat about why people stayed or left.</p>
+    <button class="primary" onclick="openForm()">+ New video</button>
+  </div>
+
+  <div id="project" hidden>
+    <header class="proj-head">
+      <div>
+        <h1 id="pTitle"></h1>
+        <div id="pMeta" class="muted"></div>
+      </div>
+      <div class="actions">
+        <button id="editBtn">Edit stats</button>
+        <button id="delBtn" class="danger">Delete</button>
+      </div>
+    </header>
+
+    <section class="top">
+      <video id="player" controls playsinline></video>
+      <div class="right">
+        <div id="statChips" class="chips"></div>
+        <div id="timelineWrap" class="timeline-wrap">
+          <div id="timeline" class="timeline"></div>
+        </div>
+        <div class="muted small">Click the timeline to jump. Red = steepest viewer drops. Timestamps in the AI's replies are clickable too.</div>
+      </div>
+    </section>
+
+    <section class="chat">
+      <div id="messages" class="messages"></div>
+      <form id="chatForm" class="composer">
+        <textarea id="chatInput" rows="2" placeholder="Ask anything: why did it drop at 0:04? What if I show my face later? Compare to the last one..."></textarea>
+        <button class="primary" id="sendBtn">Send</button>
+      </form>
+    </section>
+  </div>
+</main>
+
+<dialog id="formDialog">
+  <form id="projForm" method="dialog">
+    <h2 id="formTitle">New video</h2>
+    <div class="row only-new">
+      <label>Video file
+        <input type="file" name="video" accept="video/*">
+      </label>
+    </div>
+    <label>Title <input type="text" name="title" placeholder="e.g. Gym mirror v2 - abs first"></label>
+
+    <label>Paste your TikTok analytics here <span class="muted">(copy the whole block from TikTok Studio / the app)</span>
+      <textarea name="raw_stats" id="rawStats" rows="5" placeholder="Video 1 — 9:01 PM&#10;General metrics&#10;- Views: 1,135&#10;...&#10;0s 100%&#10;1s 71%"></textarea>
+    </label>
+    <div id="pasteInfo" class="muted small" hidden></div>
+
+    <fieldset>
+      <legend>TikTok stats (any you have)</legend>
+      <div class="grid">
+        <label>Views <input name="views"></label>
+        <label>Avg watch time (s) <input name="avg_watch_time"></label>
+        <label>Watched full video % <input name="full_watch_pct"></label>
+        <label>Likes <input name="likes"></label>
+        <label>Comments <input name="comments"></label>
+        <label>Shares <input name="shares"></label>
+        <label>Saves <input name="saves"></label>
+        <label>New followers <input name="new_followers"></label>
+      </div>
+    </fieldset>
+
+    <label>Retention curve numbers <span class="muted">(one per line: <code>second percent</code>)</span>
+      <textarea name="retention_text" rows="6" placeholder="0s 100%&#10;1s 84%&#10;2s 71%&#10;3s 52%&#10;4s 47%"></textarea>
+    </label>
+    <label>...or a screenshot of the retention graph <span class="muted">(TikTok Studio / Analytics)</span>
+      <input type="file" name="retention_image" accept="image/*">
+    </label>
+    <label>Notes <span class="muted">(what you changed, what you suspect)</span>
+      <textarea name="notes" rows="2" placeholder="v2: moved face reveal to 3s, new black tank"></textarea>
+    </label>
+
+    <div class="only-new">
+      <label>Compare against an earlier video
+        <select name="compare_with" id="compareSel"><option value="">None</option></select>
+      </label>
+      <details>
+        <summary>Frame sampling (advanced)</summary>
+        <div class="grid">
+          <label>Whole video, frames/sec <input type="number" step="0.25" min="0.25" max="4" name="base_fps" value="1"></label>
+          <label>Hook window (sec) <input type="number" step="0.5" min="0" max="10" name="hook_seconds" value="3"></label>
+          <label>Hook frames/sec <input type="number" step="1" min="1" max="8" name="hook_fps" value="4"></label>
+        </div>
+        <div class="muted small">The AI can also pull extra frames itself for any moment it wants to inspect, so you don't need to max these out.</div>
+      </details>
+    </div>
+
+    <div id="formError" class="error" hidden></div>
+    <div class="form-actions">
+      <button type="button" id="cancelForm">Cancel</button>
+      <button class="primary" id="saveForm">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="/static/parse.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
